@@ -1008,6 +1008,15 @@ namespace QuickFix
                     return false;
                 }
             }
+            catch (FieldConvertError e)
+            {
+                // Patched: do not disconnect on field conversion errors (e.g. counterparty
+                // sending a malformed MsgSeqNum like "-0000001"). Log and drop the message;
+                // session stays alive and NextTargetMsgSeqNum is unchanged so the next valid
+                // message resyncs via the normal too-high/ResendRequest flow.
+                this.Log.OnEvent("Verify failed (field convert error, dropping message, session retained): " + e.Message);
+                return false;
+            }
             catch (System.Exception e)
             {
                 this.Log.OnEvent("Verify failed: " + e.Message);
