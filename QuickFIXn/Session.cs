@@ -1518,9 +1518,9 @@ namespace QuickFix
                 m.Header.SetField(new Fields.TargetLocationID(this.SessionID.TargetLocationID));
 
             if (msgSeqNum > 0)
-                m.Header.SetField(new Fields.MsgSeqNum(msgSeqNum));
+                SetMsgSeqNum(m.Header, msgSeqNum);
             else
-                m.Header.SetField(new Fields.MsgSeqNum(state_.NextSenderMsgSeqNum));
+                SetMsgSeqNum(m.Header, state_.NextSenderMsgSeqNum);
 
             if (this.EnableLastMsgSeqNumProcessed && !m.Header.IsSetField(Tags.LastMsgSeqNumProcessed))
             {
@@ -1532,6 +1532,18 @@ namespace QuickFix
         protected void InitializeHeader(Message m)
         {
             InitializeHeader(m, 0);
+        }
+
+        /// <summary>
+        /// Sets MsgSeqNum (tag 34). When acting as initiator, pads the
+        /// value with leading zeros to a fixed width of 9 characters.
+        /// </summary>
+        private void SetMsgSeqNum(FieldMap header, SeqNumType seqNum)
+        {
+            if (IsInitiator)
+                header.SetField(new Fields.StringField(Fields.Tags.MsgSeqNum, seqNum.ToString("D9")));
+            else
+                header.SetField(new Fields.MsgSeqNum(seqNum));
         }
 
         protected void InsertSendingTime(FieldMap header)
@@ -1578,7 +1590,7 @@ namespace QuickFix
             sequenceReset.Header.SetField(new PossDupFlag(true));
             InsertOrigSendingTime(sequenceReset.Header, sequenceReset.Header.GetDateTime(Tags.SendingTime));
 
-            sequenceReset.Header.SetField(new MsgSeqNum(beginSeqNo));
+            SetMsgSeqNum(sequenceReset.Header, beginSeqNo);
             sequenceReset.SetField(new NewSeqNo(newSeqNo));
             sequenceReset.SetField(new GapFillFlag(true));
             if (receivedMessage != null && this.EnableLastMsgSeqNumProcessed)
@@ -1662,7 +1674,7 @@ namespace QuickFix
                         if (resetSeqNumFlag.getValue())
                         {
                             state_.Reset("ResetSeqNumFlag");
-                            message.Header.SetField(new Fields.MsgSeqNum(state_.NextSenderMsgSeqNum));
+                            SetMsgSeqNum(message.Header, state_.NextSenderMsgSeqNum);
                         }
                         state_.SentReset = resetSeqNumFlag.Obj;
                     }
